@@ -40,7 +40,7 @@ services:
       - ENVIRONMENT=development
       - DEBUG=true
       - USE_MOCK_INTEGRATIONS=true
-      - CORS_ORIGINS=http://localhost:3000,http://localhost:8000
+      - CORS_ORIGINS=https://ewa-jior6qao5-fariskishtahs-projects.vercel.app,https://ewa-git-main-fariskishtahs-projects.vercel.app,https://ewa-one.vercel.app
       - PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus
     volumes:
       - ./apps/api:/app
