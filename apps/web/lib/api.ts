@@ -1,113 +1,88 @@
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+import {
+  demoApprovalsPage,
+  demoAuditPage,
+  demoDashboard,
+  demoDefinitions,
+  demoRunsPage,
+  demoUser,
+  demoUsersPage,
+} from "./demo-data";
 
-export type LoginResponse = {
-  access_token: string;
-  token_type: string;
-  expires_in: number;
-  user: {
-    id: string;
-    email: string;
-    full_name: string;
-    role: string;
-    is_active: boolean;
-    is_verified: boolean;
-    created_at: string;
-    updated_at: string;
-  };
-};
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE === "true";
 
-export type WorkflowDefinition = {
-  id: string;
-  name: string;
-  slug: string;
-  description?: string | null;
-  version: number;
-  is_active: boolean;
-  created_by: string | null;
-  definition: Record<string, unknown>;
-  tags?: string[] | null;
-  created_at: string;
-  updated_at: string;
-};
-
-export type WorkflowDefinitionCreatePayload = {
-  name: string;
-  slug: string;
-  description?: string;
-  tags?: string[];
-  definition: Record<string, unknown>;
-};
-
-function handleUnauthorized() {
-  if (typeof window !== "undefined") {
-    window.localStorage.removeItem("ewa_token");
-    window.localStorage.removeItem("ewa_user");
-
-    if (window.location.pathname !== "/login") {
-      window.location.href = "/login";
-    }
-  }
+function demoResponse(path: string) {
+  if (path === "/dashboard/summary") return demoDashboard;
+  if (path === "/workflows/definitions") return demoDefinitions;
+  if (path.startsWith("/workflows/runs")) return demoRunsPage;
+  if (path.startsWith("/approvals")) return demoApprovalsPage;
+  if (path.startsWith("/audit/logs")) return demoAuditPage;
+  if (path.startsWith("/users")) return demoUsersPage;
+  if (path === "/auth/me") return demoUser;
+  return null;
 }
 
-async function parseError(res: Response): Promise<never> {
-  if (res.status === 401) {
-    handleUnauthorized();
-    throw new Error("Session expired. Please sign in again.");
+export async function fetchWithAuth<T>(path: string, token?: string): Promise<T> {
+  if (DEMO_MODE) {
+    const data = demoResponse(path);
+    if (data !== null) return data as T;
   }
 
-  const text = await res.text();
-  throw new Error(text || `Request failed with status ${res.status}`);
-}
-
-export async function loginRequest(email: string, password: string): Promise<LoginResponse> {
-  const res = await fetch(`${API_URL}/auth/login`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ email, password }),
-  });
-
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || "Login failed");
-  }
-
-  return res.json();
-}
-
-export async function fetchWithAuth<T>(path: string, token: string): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     headers: {
-      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     cache: "no-store",
   });
 
+  if (res.status === 401 && typeof window !== "undefined") {
+    window.localStorage.removeItem("ewa_token");
+    window.localStorage.removeItem("ewa_user");
+    window.location.href = "/login";
+    throw new Error("Unauthorized");
+  }
+
   if (!res.ok) {
-    return parseError(res);
+    let text = "Request failed";
+    try {
+      text = await res.text();
+    } catch {}
+    throw new Error(text);
   }
 
   return res.json();
 }
 
-export async function postWithAuth<T>(
-  path: string,
-  token: string,
-  body?: unknown
-): Promise<T> {
+export async function postJson<T>(path: string, body: unknown, token?: string): Promise<T> {
+  if (DEMO_MODE && path === "/auth/login") {
+    const asAny = body as { email?: string; password?: string };
+    if (asAny?.email === "admin@example.com" && asAny?.password === "Admin1234!") {
+      return {
+        access_token: "demo-token",
+        token_type: "bearer",
+        expires_in: 3600,
+        user: demoUser,
+      } as T;
+    }
+    throw new Error('{"detail":"Invalid email or password"}');
+  }
+
   const res = await fetch(`${API_URL}${path}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: body ? JSON.stringify(body) : undefined,
+    body: JSON.stringify(body),
   });
 
   if (!res.ok) {
-    return parseError(res);
+    let text = "Request failed";
+    try {
+      text = await res.text();
+    } catch {}
+    throw new Error(text);
   }
 
   return res.json();
