@@ -33,53 +33,32 @@ export default function AppShell({
           </div>
 
           <nav className="sidebar-nav">
-            <Link
-              href="/dashboard"
-              className={`sidebar-link ${pathname === "/dashboard" ? "active" : ""}`}
-            >
+            <Link href="/dashboard" className={`sidebar-link ${pathname === "/dashboard" ? "active" : ""}`}>
               Summary
             </Link>
 
-            <Link
-              href="/definitions"
-              className={`sidebar-link ${pathname === "/definitions" ? "active" : ""}`}
-            >
+            <Link href="/definitions" className={`sidebar-link ${pathname.startsWith("/definitions") ? "active" : ""}`}>
               Definitions
             </Link>
 
-            <Link
-              href="/definitions/new"
-              className={`sidebar-link ${pathname === "/definitions/new" ? "active" : ""}`}
-            >
-              New Definition
-            </Link>
-
-            <Link
-              href="/trigger"
-              className={`sidebar-link ${pathname === "/trigger" ? "active" : ""}`}
-            >
+            <Link href="/trigger" className={`sidebar-link ${pathname === "/trigger" ? "active" : ""}`}>
               Trigger Workflow
             </Link>
 
-            <Link
-              href="/approvals"
-              className={`sidebar-link ${pathname === "/approvals" ? "active" : ""}`}
-            >
+            <Link href="/approvals" className={`sidebar-link ${pathname === "/approvals" ? "active" : ""}`}>
               Approvals
             </Link>
 
-            <Link
-              href="/runs"
-              className={`sidebar-link ${pathname === "/runs" || pathname.startsWith("/runs/") ? "active" : ""}`}
-            >
+            <Link href="/runs" className={`sidebar-link ${pathname.startsWith("/runs") ? "active" : ""}`}>
               Runs
             </Link>
 
-            <Link
-              href="/audit"
-              className={`sidebar-link ${pathname === "/audit" ? "active" : ""}`}
-            >
+            <Link href="/audit" className={`sidebar-link ${pathname.startsWith("/audit") ? "active" : ""}`}>
               Audit Logs
+            </Link>
+
+            <Link href="/admin/users" className={`sidebar-link ${pathname.startsWith("/admin/users") ? "active" : ""}`}>
+              Admin Users
             </Link>
           </nav>
         </div>

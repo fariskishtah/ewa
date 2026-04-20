@@ -1,5 +1,4 @@
 from math import ceil
-from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
@@ -14,12 +13,15 @@ from schemas.workflow import AuditLogOut, PaginatedResponse
 router = APIRouter(prefix="/audit", tags=["audit"])
 
 
-@router.get("/logs", response_model=PaginatedResponse)
+@router.get(
+    "/logs",
+    response_model=PaginatedResponse,
+    summary="List audit log events",
+    description="Return immutable audit log events with filtering by action and run identifier plus pagination.",
+)
 async def list_audit_logs(
-    run_id: Optional[str] = Query(default=None),
-    entity_type: Optional[str] = Query(default=None),
-    entity_id: Optional[str] = Query(default=None),
-    action: Optional[str] = Query(default=None),
+    action: str | None = Query(default=None),
+    run_id: str | None = Query(default=None),
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
@@ -27,14 +29,10 @@ async def list_audit_logs(
 ):
     base_stmt = select(AuditLog)
 
-    if run_id:
-        base_stmt = base_stmt.where(AuditLog.run_id == run_id)
-    if entity_type:
-        base_stmt = base_stmt.where(AuditLog.entity_type == entity_type)
-    if entity_id:
-        base_stmt = base_stmt.where(AuditLog.entity_id == entity_id)
     if action:
         base_stmt = base_stmt.where(AuditLog.action == action)
+    if run_id:
+        base_stmt = base_stmt.where(AuditLog.run_id == run_id)
 
     count_stmt = select(func.count()).select_from(base_stmt.subquery())
     total = (await db.execute(count_stmt)).scalar_one()
@@ -58,16 +56,19 @@ async def list_audit_logs(
     )
 
 
-@router.get("/logs/{log_id}", response_model=AuditLogOut)
+@router.get(
+    "/logs/{log_id}",
+    response_model=AuditLogOut,
+    summary="Get audit log detail",
+    description="Return a single audit log event with before_state, after_state, metadata, and related identifiers.",
+)
 async def get_audit_log(
     log_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    result = await db.execute(
-        select(AuditLog).where(AuditLog.id == log_id)
-    )
-    item = result.scalar_one_or_none()
-    if not item:
+    result = await db.execute(select(AuditLog).where(AuditLog.id == log_id))
+    log = result.scalar_one_or_none()
+    if not log:
         raise HTTPException(status_code=404, detail="Audit log not found")
-    return AuditLogOut.model_validate(item)
+    return AuditLogOut.model_validate(log)

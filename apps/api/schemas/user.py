@@ -25,3 +25,27 @@ class LoginResponse(BaseModel):
     token_type: str
     expires_in: int
     user: UserOut
+
+
+class UserCreateRequest(BaseModel):
+    email: EmailStr
+    full_name: str
+    password: str
+    role: str
+
+
+class UserUpdateStatusRequest(BaseModel):
+    is_active: bool
+
+
+class UserUpdateRoleRequest(BaseModel):
+    role: str
+
+
+class UserUpdateProfileRequest(BaseModel):
+    full_name: str
+    email: EmailStr
+
+
+class UserResetPasswordRequest(BaseModel):
+    new_password: str

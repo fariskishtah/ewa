@@ -65,3 +65,6 @@ demo:
 
 docs:
 	open README.md
+
+smoke:
+	docker compose exec -T api python -m scripts.smoke_check
